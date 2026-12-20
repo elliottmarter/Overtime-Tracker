@@ -26,11 +26,6 @@
   </div>
 </div>
 
-<p class="muted">
-  Everything worked minus everything paid: <strong class="{{ 'neg' if t.outstanding > 0 }}">{{ t.outstanding|gbp }}</strong> still to come.
-  New entries use {{ rate|gbp }} an hour (<a href="{{ url_for('settings_page') }}">change</a>).
-</p>
-
 <div class="actions">
   <a class="btn ok" href="{{ url_for('entries_page') }}#add">Log overtime</a>
   <a class="btn" href="{{ url_for('payslip_new') }}">Add a payslip</a>
