@@ -5,11 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Overtime Tracker{% endblock %}</title>
   <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (_) {}</script>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="any">
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+  <meta name="theme-color" content="#2b8a3e">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="{{ url_for('overview') }}">Overtime Tracker</a>
+    <a class="brand" href="{{ url_for('overview') }}"><img src="{{ url_for('static', filename='icon.svg') }}" alt="" width="24" height="24">Overtime Tracker</a>
     <div class="topbar-right">
     {% if signed_in %}
     <nav>

@@ -11,6 +11,7 @@
   <Overview>Log overtime hours worked and check each payslip pays them correctly. AI-written personal project - use at your own risk.</Overview>
   <Category>Tools: Productivity:</Category>
   <WebUI>http://[IP]:[PORT:7391]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/elliottmarter/overtime-tracker/main/unraid/icon.png</Icon>
   <TemplateURL>https://raw.githubusercontent.com/elliottmarter/overtime-tracker/main/unraid/overtime-tracker.xml</TemplateURL>
   <Config Name="Web UI port" Target="7391" Default="7391" Mode="tcp" Description="Port for the web interface" Type="Port" Display="always" Required="true" Mask="false">7391</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/overtime-tracker/data" Mode="rw" Description="Where the overtime database is stored" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/overtime-tracker/data</Config>
