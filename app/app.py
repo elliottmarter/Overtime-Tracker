@@ -37,8 +37,9 @@ LOGIN_LOCK_SECONDS = 60
 _login_failures = []
 _login_lock = threading.Lock()
 
-# Expected pay for an entry, in pence. Rounded half-up to the penny like a payroll would.
-ENTRY_PENCE = "CAST(ROUND(e.hours * e.rate + 0.0000001) AS INTEGER)"
+# Expected pay for an entry, in pence: the fixed amount for a set-price job, otherwise
+# hours x rate rounded half-up to the penny like a payroll would.
+ENTRY_PENCE = "COALESCE(e.fixed_amount, CAST(ROUND(e.hours * e.rate + 0.0000001) AS INTEGER))"
 
 
 def now():
@@ -377,13 +378,22 @@ def entries_page():
 
 def read_entry_form():
     f = request.form
+    fixed = parse_money(f.get("fixed_amount"), "Fixed amount", required=False)
+    if fixed == 0:
+        fixed = None
+    # A set-price job doesn't need hours; any hours given are kept for the record.
+    hours = parse_hours(f.get("hours"), required=fixed is None)
     return {
         "work_date": parse_date(f.get("work_date"), "Date"),
-        "hours": parse_hours(f.get("hours")),
+        "hours": hours or 0,
         "rate": parse_money(f.get("rate"), "Rate"),
-        "ticket": (f.get("ticket") or "").strip()[:100],
-        "note": (f.get("note") or "").strip()[:500],
+        "fixed_amount": fixed,
+        "note": (f.get("note") or "").strip()[:1000],
     }
+
+
+def entry_pence(e):
+    return e["fixed_amount"] if e["fixed_amount"] is not None else round(e["hours"] * e["rate"])
 
 
 @app.post("/overtime")
@@ -395,11 +405,12 @@ def entry_add():
         return redirect(url_for("entries_page"))
     conn = db.get_db()
     conn.execute(
-        "INSERT INTO entries (work_date, hours, rate, ticket, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (e["work_date"], e["hours"], e["rate"], e["ticket"], e["note"], now().isoformat(timespec="seconds")),
+        "INSERT INTO entries (work_date, hours, rate, fixed_amount, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (e["work_date"], e["hours"], e["rate"], e["fixed_amount"], e["note"], now().isoformat(timespec="seconds")),
     )
     conn.commit()
-    flash(f"Logged {hrs(e['hours'])} on {nicedate(e['work_date'])} ({gbp(round(e['hours'] * e['rate']))}).", "success")
+    what = "a fixed-price job" if e["fixed_amount"] is not None and not e["hours"] else hrs(e["hours"])
+    flash(f"Logged {what} on {nicedate(e['work_date'])} ({gbp(entry_pence(e))}).", "success")
     return redirect(url_for("entries_page"))
 
 
@@ -425,8 +436,8 @@ def entry_save(entry_id):
         flash(str(err), "error")
         return redirect(url_for("entry_edit", entry_id=entry_id))
     conn.execute(
-        "UPDATE entries SET work_date = ?, hours = ?, rate = ?, ticket = ?, note = ? WHERE id = ?",
-        (e["work_date"], e["hours"], e["rate"], e["ticket"], e["note"], entry_id),
+        "UPDATE entries SET work_date = ?, hours = ?, rate = ?, fixed_amount = ?, note = ? WHERE id = ?",
+        (e["work_date"], e["hours"], e["rate"], e["fixed_amount"], e["note"], entry_id),
     )
     conn.commit()
     flash("Entry saved.", "success")
@@ -571,9 +582,10 @@ def export_entries():
     rows = entry_rows(db.get_db(), order="e.work_date ASC, e.id ASC")
     return csv_response(
         "entries",
-        ["date", "hours", "rate", "expected", "ticket", "note", "paid_on_payslip_dated"],
-        [[r["work_date"], r["hours"], f"{r['rate'] / 100:.2f}", f"{r['pence'] / 100:.2f}", r["ticket"], r["note"],
-          r["paid_on"] or ""] for r in rows],
+        ["date", "hours", "rate", "fixed_amount", "expected", "notes", "paid_on_payslip_dated"],
+        [[r["work_date"], r["hours"], f"{r['rate'] / 100:.2f}",
+          "" if r["fixed_amount"] is None else f"{r['fixed_amount'] / 100:.2f}", f"{r['pence'] / 100:.2f}",
+          r["note"], r["paid_on"] or ""] for r in rows],
     )
 
 

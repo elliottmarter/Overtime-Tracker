@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS entries (
     work_date TEXT NOT NULL,
     hours REAL NOT NULL,
     rate INTEGER NOT NULL,
+    fixed_amount INTEGER,
     ticket TEXT NOT NULL DEFAULT '',
     note TEXT NOT NULL DEFAULT '',
     payslip_id INTEGER REFERENCES payslips(id) ON DELETE SET NULL,
@@ -66,6 +67,7 @@ def init_db():
     conn = connect()
     try:
         conn.executescript(SCHEMA)
+        migrate(conn)
         conn.execute("PRAGMA journal_mode = WAL")
         conn.execute(
             "INSERT OR IGNORE INTO settings (key, value) VALUES ('secret_key', ?)",
@@ -79,6 +81,18 @@ def init_db():
         return conn.execute("SELECT value FROM settings WHERE key = 'secret_key'").fetchone()[0]
     finally:
         conn.close()
+
+
+def migrate(conn):
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(entries)")}
+    if "fixed_amount" not in cols:
+        # A set price for a job (pence). When present it replaces hours x rate.
+        conn.execute("ALTER TABLE entries ADD COLUMN fixed_amount INTEGER")
+    # Ticket and notes are now one box: fold any old ticket into the notes, ticket first.
+    conn.execute(
+        "UPDATE entries SET note = CASE WHEN note = '' THEN ticket ELSE ticket || char(10) || note END, "
+        "ticket = '' WHERE ticket != ''"
+    )
 
 
 def get_setting(key, default=None):
