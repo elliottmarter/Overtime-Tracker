@@ -9,22 +9,24 @@
 
 A small self-hosted web app for logging overtime and checking that each payslip pays it correctly.
 
-![Overview: totals, payslips that don't match, and each month's overtime](docs/screenshots/overview.png)
+![Overview: totals, and each month's overtime with what's been paid](docs/screenshots/overview.png)
 
-1. **Log overtime** as you work it: date, hours (`2.5` or `2:30`), ticket number and notes.
-   Each entry is valued at the hourly rate (£25 by default, changeable in **Settings**).
-2. **Add a payslip** when it arrives: the pay date, which month's overtime it covers, and the
-   overtime hours and amount it shows. That month's overtime is ticked for you; untick anything
-   that wasn't paid, or tick late claims from earlier months.
+1. **Log overtime** as you work it: the date, the hours (`2.5` or `2:30`) and notes such as the
+   ticket number. Hourly entries are valued at the hourly rate (£25 by default, changeable in
+   **Settings**). For a job paid at a set price, enter a **Fixed amount** instead of hours.
+2. **Add a payslip** when it arrives: the pay date and the overtime hours and amount it shows.
+   Then tick the overtime entries it paid. They can come from any month, since a payslip doesn't
+   always line up with one calendar month, and each month has a box to tick all of it at once.
 3. **Check the result.** Each payslip shows *Paid correctly*, *Underpaid £x* or *Overpaid £x*,
    comparing what it paid with the overtime you ticked. The overview adds it all up:
    - **Awaiting a payslip**: overtime not yet on any payslip.
    - **Underpaid / Overpaid**: the total difference on payslips you've already received.
-   - **Still to come**: everything worked minus everything paid.
+   - **By month worked**: each month's hours, expected pay and how much of it has been paid,
+     marked *Paid*, *Part paid* or *Unpaid*, with links to the payslips that paid it.
 
 | Payslip | Overtime |
 | --- | --- |
-| ![A payslip compared with the overtime it should cover](docs/screenshots/payslip.png) | ![Overtime log grouped by month](docs/screenshots/overtime.png) |
+| ![A payslip covering overtime from two months, compared with what it paid](docs/screenshots/payslip.png) | ![Overtime log with hourly and fixed-price entries](docs/screenshots/overtime.png) |
 
 Each entry keeps the rate it was logged at, so changing the rate later doesn't change overtime
 that's already been paid. Both lists can be downloaded as CSV from **Settings**.
