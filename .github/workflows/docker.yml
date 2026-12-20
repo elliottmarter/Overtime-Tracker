@@ -38,7 +38,7 @@ jobs:
           test "$(curl -s -b "$RUNNER_TEMP/jar" -o /dev/null -w '%{http_code}' http://localhost:7391/)" = 302
           curl -fsS -c "$RUNNER_TEMP/jar" -d username=smoke -d password=smoke-pass http://localhost:7391/login
           curl -fsS -b "$RUNNER_TEMP/jar" http://localhost:7391/ | grep -q "Sign out"
-          curl -fsS -b "$RUNNER_TEMP/jar" -o /dev/null -w "%{http_code}\n" -d work_date=2026-10-01 -d hours=2 -d rate=25 -d ticket=SMOKE http://localhost:7391/overtime
+          curl -fsS -b "$RUNNER_TEMP/jar" -o /dev/null -w "%{http_code}\n" -d work_date=2026-10-01 -d hours=2 -d rate=25 -d note=SMOKE http://localhost:7391/overtime
           curl -fsS -b "$RUNNER_TEMP/jar" http://localhost:7391/overtime | grep -q SMOKE
           test "$(stat -c %u "$RUNNER_TEMP/data/overtime.db")" = 99
           docker logs smoke

@@ -67,8 +67,8 @@ def init_db():
     conn = connect()
     try:
         conn.executescript(SCHEMA)
-        migrate(conn)
         conn.execute("PRAGMA journal_mode = WAL")
+        migrate(conn)
         conn.execute(
             "INSERT OR IGNORE INTO settings (key, value) VALUES ('secret_key', ?)",
             (secrets.token_hex(32),),
