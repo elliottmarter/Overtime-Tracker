@@ -4,6 +4,5 @@
 <label>Rate £/h <input name="rate" inputmode="decimal" value="{{ '%.2f'|format((e.rate if e else rate) / 100) }}" required></label>
 <span class="or">or</span>
 <label>Fixed amount £ <input name="fixed_amount" inputmode="decimal" placeholder="set price" value="{{ '%.2f'|format(e.fixed_amount / 100) if e and e.fixed_amount is not none else '' }}"></label>
-<label class="full">Ticket / notes <textarea name="note" rows="3" maxlength="1000" placeholder="Ticket number and what it was for">{{ e.note if e else '' }}</textarea></label>
-<p class="muted small full hint">Fill in hours for time paid at the hourly rate, or a fixed amount for a job paid at a set price. A fixed amount is used instead of hours × rate.</p>
+<label class="full">Notes <textarea name="note" rows="3" maxlength="1000" placeholder="Ticket number and what it was for">{{ e.note if e else '' }}</textarea></label>
 {%- endmacro %}

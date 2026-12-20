@@ -313,7 +313,6 @@ def totals(conn):
         "shortfall": shortfall,
         # Everything worked minus everything paid.
         "outstanding": worked["pence"] - paid["pence"],
-        "problems": [p for p in slips if p["status"] in ("under", "over")],
         "recent": slips[:6],
     }
 
