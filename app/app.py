@@ -70,19 +70,8 @@ def parse_date(value, label):
         raise FormError(f"{label}: enter a date.") from None
 
 
-def parse_month(value):
-    """'2026-10' or blank."""
-    value = (value or "").strip()
-    if not value:
-        return None
-    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", value):
-        raise FormError("Overtime month: pick a month.")
-    return value
-
-
-def previous_month():
-    first = now().date().replace(day=1)
-    return (first - timedelta(days=1)).strftime("%Y-%m")
+def parse_month_arg(value):
+    return value if value and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", value) else None
 
 
 def parse_hours(value, label="Hours", required=True):
@@ -245,7 +234,10 @@ def payslip_rows(conn, where="", args=()):
         SELECT p.*,
                COUNT(e.id) AS entry_count,
                COALESCE(SUM(e.hours), 0) AS claimed_hours,
-               COALESCE(SUM({ENTRY_PENCE}), 0) AS claimed_pence
+               COALESCE(SUM({ENTRY_PENCE}), 0) AS claimed_pence,
+               (SELECT GROUP_CONCAT(m, ',') FROM (
+                   SELECT DISTINCT substr(x.work_date, 1, 7) AS m FROM entries x
+                   WHERE x.payslip_id = p.id ORDER BY m)) AS months_csv
         FROM payslips p LEFT JOIN entries e ON e.payslip_id = p.id
         {where}
         GROUP BY p.id
@@ -258,6 +250,8 @@ def payslip_rows(conn, where="", args=()):
 
 def reconcile(row):
     p = dict(row)
+    # The months of the overtime this payslip paid. One payslip can cover several.
+    p["months"] = (p.pop("months_csv") or "").split(",") if p.get("months_csv") else []
     p["diff"] = p["amount_paid"] - p["claimed_pence"]
     p["hours_diff"] = None if p["hours_paid"] is None else round(p["hours_paid"] - p["claimed_hours"], 4)
     if p["entry_count"] == 0:
@@ -338,13 +332,21 @@ def overview():
         f"""
         SELECT substr(e.work_date, 1, 7) AS month, COUNT(*) AS n, SUM(e.hours) AS hours,
                SUM({ENTRY_PENCE}) AS pence,
-               SUM(CASE WHEN e.payslip_id IS NULL THEN e.hours ELSE 0 END) AS awaiting_hours
+               SUM(CASE WHEN e.payslip_id IS NULL THEN 0 ELSE {ENTRY_PENCE} END) AS paid_pence,
+               SUM(CASE WHEN e.payslip_id IS NULL THEN 1 ELSE 0 END) AS awaiting_n
         FROM entries e GROUP BY month ORDER BY month DESC LIMIT 12
         """
     ).fetchall()
+    # Each month lists every payslip that paid any of its entries.
     slips_by_month = {}
-    for p in payslip_rows(conn, "WHERE p.covers_month IS NOT NULL"):
-        slips_by_month.setdefault(p["covers_month"], []).append(p)
+    for r in conn.execute(
+        """
+        SELECT DISTINCT substr(e.work_date, 1, 7) AS month, p.id, p.pay_date
+        FROM entries e JOIN payslips p ON p.id = e.payslip_id
+        ORDER BY p.pay_date, p.id
+        """
+    ):
+        slips_by_month.setdefault(r["month"], []).append(r)
     return render_template(
         "overview.html", t=totals(conn), months=months, slips_by_month=slips_by_month, rate=current_rate()
     )
@@ -464,7 +466,7 @@ def payslip_new():
     conn = db.get_db()
     return render_template(
         "payslip.html", p=None, entries=payslip_form_entries(conn), rate=current_rate(),
-        default_month=request.args.get("month") or previous_month(),
+        tick_month=parse_month_arg(request.args.get("month")),
     )
 
 
@@ -485,7 +487,6 @@ def save_payslip(payslip_id=None):
     try:
         values = (
             parse_date(f.get("pay_date"), "Pay date"),
-            parse_month(f.get("covers_month")),
             parse_hours(f.get("hours_paid"), "Overtime hours paid", required=False),
             parse_money(f.get("amount_paid"), "Overtime amount paid"),
             (f.get("note") or "").strip()[:500],
@@ -495,14 +496,14 @@ def save_payslip(payslip_id=None):
         return redirect(url_for("payslip_edit", payslip_id=payslip_id) if payslip_id else url_for("payslip_new"))
     if payslip_id is None:
         cur = conn.execute(
-            "INSERT INTO payslips (pay_date, covers_month, hours_paid, amount_paid, note, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO payslips (pay_date, hours_paid, amount_paid, note, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
             (*values, now().isoformat(timespec="seconds")),
         )
         payslip_id = cur.lastrowid
     else:
         conn.execute(
-            "UPDATE payslips SET pay_date = ?, covers_month = ?, hours_paid = ?, amount_paid = ?, note = ? "
+            "UPDATE payslips SET pay_date = ?, hours_paid = ?, amount_paid = ?, note = ? "
             "WHERE id = ?",
             (*values, payslip_id),
         )
@@ -593,9 +594,9 @@ def export_payslips():
     rows = sorted(payslip_rows(db.get_db()), key=lambda p: (p["pay_date"], p["id"]))
     return csv_response(
         "payslips",
-        ["pay_date", "overtime_month", "hours_paid", "amount_paid", "hours_claimed", "amount_expected",
+        ["pay_date", "overtime_months", "hours_paid", "amount_paid", "hours_claimed", "amount_expected",
          "difference", "status", "note"],
-        [[p["pay_date"], p["covers_month"] or "", "" if p["hours_paid"] is None else p["hours_paid"],
+        [[p["pay_date"], " ".join(p["months"]), "" if p["hours_paid"] is None else p["hours_paid"],
           f"{p['amount_paid'] / 100:.2f}", p["claimed_hours"], f"{p['claimed_pence'] / 100:.2f}",
           f"{p['diff'] / 100:.2f}", p["status_label"], p["note"]] for p in rows],
     )

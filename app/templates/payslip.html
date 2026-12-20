@@ -8,7 +8,6 @@
 <section class="panel">
   <div class="entry-form">
     <label>Pay date <input type="date" name="pay_date" value="{{ p.pay_date if p else today }}" required></label>
-    <label>Overtime month <input type="month" name="covers_month" id="covers_month" value="{{ p.covers_month if p else default_month }}"></label>
     <label>Overtime hours paid <input name="hours_paid" id="hours_paid" inputmode="decimal" placeholder="optional" value="{{ p.hours_paid|hrs|replace(' h', '') if p and p.hours_paid is not none else '' }}"></label>
     <label>Overtime amount paid £ <input name="amount_paid" id="amount_paid" inputmode="decimal" placeholder="0.00" value="{{ '%.2f'|format(p.amount_paid / 100) if p else '' }}" required></label>
     <label class="grow">Notes <input name="note" value="{{ p.note if p else '' }}" maxlength="500"></label>
@@ -19,12 +18,16 @@
 <section class="panel">
   <h2 class="panel-title">Overtime this payslip should cover</h2>
   {% if entries %}
-  <p class="muted small">Entries from the overtime month are ticked for you. Untick anything that wasn't paid, or tick late claims from earlier months. Overtime already on another payslip isn't listed.</p>
+  <p class="muted small">Tick every entry this payslip paid, from any month. Overtime already on another payslip isn't listed.</p>
   <div class="table-wrap">
   <table class="pick">
     <thead><tr><th><input type="checkbox" id="all" aria-label="Tick all"></th><th>Date</th><th class="num">Hours</th><th class="num">Amount</th><th>Notes</th></tr></thead>
     <tbody>
+    {% set ns = namespace(month='') %}
     {% for e in entries %}
+      {% if e.work_date[:7] != ns.month %}{% set ns.month = e.work_date[:7] %}
+      <tr class="group"><td><input type="checkbox" class="month-tick" data-month="{{ ns.month }}" aria-label="Tick all of {{ ns.month|month }}"></td><td colspan="4">{{ ns.month|month }}</td></tr>
+      {% endif %}
       <tr>
         <td><input type="checkbox" name="entry" value="{{ e.id }}" data-month="{{ e.work_date[:7] }}" data-hours="{{ e.hours }}" data-pence="{{ e.pence }}" {{ 'checked' if p and e.payslip_id == p.id }}></td>
         <td class="nowrap">{{ e.work_date|nicedate }}</td>
@@ -58,7 +61,7 @@
 <script>
   (() => {
     const boxes = [...document.querySelectorAll('input[name="entry"]')];
-    const month = document.getElementById("covers_month");
+    const monthTicks = [...document.querySelectorAll(".month-tick")];
     const amount = document.getElementById("amount_paid");
     const hoursPaid = document.getElementById("hours_paid");
     const all = document.getElementById("all");
@@ -74,17 +77,23 @@
       document.getElementById("c-expected").textContent = gbp(p);
       document.getElementById("c-paid").textContent = gbp(paid);
       const d = document.getElementById("c-diff");
-      if (!p && !paid) { d.textContent = "—"; d.className = ""; if (all) all.checked = false; return; }
-      d.textContent = Math.abs(diff) < 1 ? "Matches" : (diff < 0 ? "Underpaid " + gbp(-diff) : "Overpaid " + gbp(diff));
-      d.className = Math.abs(diff) < 1 ? "good" : (diff < 0 ? "neg" : "");
+      if (!p && !paid) { d.textContent = "—"; d.className = ""; }
+      else {
+        d.textContent = Math.abs(diff) < 1 ? "Matches" : (diff < 0 ? "Underpaid " + gbp(-diff) : "Overpaid " + gbp(diff));
+        d.className = Math.abs(diff) < 1 ? "good" : (diff < 0 ? "neg" : "");
+      }
       if (all) all.checked = boxes.length > 0 && boxes.every((b) => b.checked);
+      monthTicks.forEach((t) => {
+        const mine = boxes.filter((b) => b.dataset.month === t.dataset.month);
+        t.checked = mine.every((b) => b.checked);
+        t.indeterminate = !t.checked && mine.some((b) => b.checked);
+      });
     }
-    function tickMonth() {
-      boxes.forEach((b) => { b.checked = !!month.value && b.dataset.month === month.value; });
+    monthTicks.forEach((t) => t.addEventListener("change", () => {
+      boxes.forEach((b) => { if (b.dataset.month === t.dataset.month) b.checked = t.checked; });
       update();
-    }
-    {% if not p %}tickMonth();{% endif %}
-    month.addEventListener("change", tickMonth);
+    }));
+    {% if not p and tick_month %}boxes.forEach((b) => { b.checked = b.dataset.month === "{{ tick_month }}"; });{% endif %}
     boxes.forEach((b) => b.addEventListener("change", update));
     amount.addEventListener("input", update);
     if (all) all.addEventListener("change", () => { boxes.forEach((b) => (b.checked = all.checked)); update(); });

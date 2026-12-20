@@ -38,18 +38,20 @@
   <thead><tr><th>Month</th><th class="num">Hours</th><th class="num">Expected</th><th class="num">Paid</th><th>Payslip</th></tr></thead>
   <tbody>
   {% for m in months %}
+    {% set slips = slips_by_month.get(m.month, []) %}
     <tr>
       <td><a href="{{ url_for('entries_page', month=m.month) }}">{{ m.month|month }}</a></td>
       <td class="num">{{ m.hours|hrs }}</td>
       <td class="num">{{ m.pence|gbp }}</td>
-      {% set slips = slips_by_month.get(m.month, []) %}
-      <td class="num">{{ slips|sum(attribute='amount_paid')|gbp if slips else '—' }}</td>
+      <td class="num">{{ m.paid_pence|gbp if m.paid_pence else '—' }}</td>
       <td>
+        {% if not m.awaiting_n %}<span class="badge st-ok">Paid</span>
+        {% elif m.paid_pence or slips %}<span class="badge st-over">Part paid</span>
+        {% else %}<span class="badge st-none">Unpaid</span>{% endif %}
         {% for p in slips %}
-          <a href="{{ url_for('payslip_edit', payslip_id=p.id) }}">{{ p.pay_date|nicedate }}</a> {{ badge(p) }}<br>
-        {% else %}
-          {% if m.awaiting_hours %}<a class="btn small" href="{{ url_for('payslip_new', month=m.month) }}">Add payslip</a>{% else %}—{% endif %}
+          <a href="{{ url_for('payslip_edit', payslip_id=p.id) }}">{{ p.pay_date|nicedate }}</a>{{ ',' if not loop.last }}
         {% endfor %}
+        {% if m.awaiting_n %}<a class="btn small" href="{{ url_for('payslip_new', month=m.month) }}">Add payslip</a>{% endif %}
       </td>
     </tr>
   {% endfor %}
