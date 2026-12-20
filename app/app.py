@@ -155,7 +155,7 @@ def same_origin_posts():
 
 @app.before_request
 def require_auth():
-    if request.endpoint in ("healthz", "static", "login", "login_submit") or signed_in():
+    if request.endpoint in ("healthz", "static", "favicon", "login", "login_submit") or signed_in():
         return None
     target = request.full_path.rstrip("?") if request.method == "GET" else "/"
     return redirect(url_for("login", next=target if target != "/" else None))
@@ -323,6 +323,12 @@ def totals(conn):
 def healthz():
     db.get_db().execute("SELECT 1")
     return "ok"
+
+
+@app.get("/favicon.ico")
+def favicon():
+    # Browsers and bookmark tools ask for /favicon.ico directly, so serve it there too.
+    return app.send_static_file("favicon.ico")
 
 
 @app.get("/")
