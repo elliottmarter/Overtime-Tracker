@@ -204,7 +204,6 @@ tfoot th { border-top: 2px solid var(--border); border-bottom: 0; color: var(--t
 .entry-form .or { color: var(--muted); font-size: .85rem; padding-bottom: .55rem; }
 .entry-form .full { flex-basis: 100%; }
 .entry-form .full textarea { color: var(--text); font-size: 1rem; font-family: inherit; resize: vertical; min-height: 4.5rem; }
-.entry-form .hint { margin: -.25rem 0 0; }
 .entry-form.fixed input[name="hours"], .entry-form.fixed input[name="rate"] { opacity: .5; }
 .notes { white-space: pre-line; }
 .narrow { max-width: 22rem; }

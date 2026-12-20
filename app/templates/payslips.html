@@ -11,12 +11,12 @@
 {% if payslips %}
 <div class="table-wrap">
 <table>
-  <thead><tr><th>Paid on</th><th>Month</th><th class="num">Hours logged</th><th class="num">Hours paid</th><th class="num">Expected</th><th class="num">Paid</th><th class="num">Difference</th><th>Result</th></tr></thead>
+  <thead><tr><th>Paid on</th><th>Overtime months</th><th class="num">Hours logged</th><th class="num">Hours paid</th><th class="num">Expected</th><th class="num">Paid</th><th class="num">Difference</th><th>Result</th></tr></thead>
   <tbody>
   {% for p in payslips %}
     <tr>
       <td class="nowrap"><a href="{{ url_for('payslip_edit', payslip_id=p.id) }}">{{ p.pay_date|nicedate }}</a></td>
-      <td>{{ p.covers_month|month if p.covers_month else '—' }}</td>
+      <td>{% for m in p.months %}{{ m|month }}{{ ', ' if not loop.last }}{% else %}—{% endfor %}</td>
       <td class="num">{{ p.claimed_hours|hrs }}</td>
       <td class="num {{ 'neg' if p.hours_diff is not none and p.hours_diff < 0 }}">{{ p.hours_paid|hrs }}</td>
       <td class="num">{{ p.claimed_pence|gbp }}</td>
