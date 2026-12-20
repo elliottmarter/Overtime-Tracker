@@ -22,16 +22,15 @@
   <p class="muted small">Entries from the overtime month are ticked for you. Untick anything that wasn't paid, or tick late claims from earlier months. Overtime already on another payslip isn't listed.</p>
   <div class="table-wrap">
   <table class="pick">
-    <thead><tr><th><input type="checkbox" id="all" aria-label="Tick all"></th><th>Date</th><th class="num">Hours</th><th class="num">Amount</th><th>Ticket</th><th>Notes</th></tr></thead>
+    <thead><tr><th><input type="checkbox" id="all" aria-label="Tick all"></th><th>Date</th><th class="num">Hours</th><th class="num">Amount</th><th>Ticket / notes</th></tr></thead>
     <tbody>
     {% for e in entries %}
       <tr>
         <td><input type="checkbox" name="entry" value="{{ e.id }}" data-month="{{ e.work_date[:7] }}" data-hours="{{ e.hours }}" data-pence="{{ e.pence }}" {{ 'checked' if p and e.payslip_id == p.id }}></td>
         <td class="nowrap">{{ e.work_date|nicedate }}</td>
-        <td class="num">{{ e.hours|hrs }}</td>
+        <td class="num">{{ e.hours|hrs if e.hours else 'Fixed' }}</td>
         <td class="num">{{ e.pence|gbp }}</td>
-        <td>{{ e.ticket }}</td>
-        <td>{{ e.note }}</td>
+        <td class="notes">{{ e.note }}</td>
       </tr>
     {% endfor %}
     </tbody>
